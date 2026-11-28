@@ -1,16 +1,12 @@
-import {
-  makeWASocket,
+const {
+  default: makeWASocket,
   useMultiFileAuthState,
   DisconnectReason,
   fetchLatestBaileysVersion
-} from '@whiskeysockets/baileys';
-import pino from 'pino';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+} = require('@whiskeysockets/baileys');
+const pino = require('pino');
+const fs = require('fs');
+const path = require('path');
 
 // GANTI DENGAN NOMOR WA CADANGAN (format internasional tanpa '+' dan tanpa '0' di depan)
 const PAIRING_NUMBER = '6283173878401';
@@ -21,14 +17,15 @@ const COMMANDS_DIR = path.join(__dirname, 'commands');
 const commands = new Map();
 let pairingRequested = false;
 
-async function loadCommands() {
+function loadCommands() {
   commands.clear();
   if (!fs.existsSync(COMMANDS_DIR)) return;
 
   const files = fs.readdirSync(COMMANDS_DIR).filter((f) => f.endsWith('.js'));
   for (const file of files) {
     const filePath = path.join(COMMANDS_DIR, file);
-    const mod = await import(`${filePath}?update=${Date.now()}`);
+    delete require.cache[require.resolve(filePath)];
+    const mod = require(filePath);
     const cmd = mod.default || mod;
     if (cmd && Array.isArray(cmd.commands) && typeof cmd.execute === 'function') {
       for (const name of cmd.commands) {
@@ -51,7 +48,7 @@ function extractText(msg) {
 }
 
 async function startBot() {
-  await loadCommands();
+  loadCommands();
 
   const { state, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
   const { version } = await fetchLatestBaileysVersion();
@@ -135,3 +132,4 @@ async function startBot() {
 startBot().catch((err) => {
   console.error('Fatal error saat menjalankan bot:', err);
 });
+    
