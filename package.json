@@ -1,0 +1,13 @@
+{
+  "name": "bot-wa",
+  "version": "1.0.0",
+  "description": "Bot WhatsApp multi-fitur berbasis Baileys",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.16",
+    "pino": "^9.5.0"
+  }
+}
