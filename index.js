@@ -8,7 +8,6 @@ const pino = require('pino');
 const fs = require('fs');
 const path = require('path');
 
-// GANTI DENGAN NOMOR WA CADANGAN (format internasional tanpa '+' dan tanpa '0' di depan)
 const PAIRING_NUMBER = '6283173878401';
 const PREFIX = '!';
 const SESSION_DIR = path.join(__dirname, 'session');
@@ -47,6 +46,17 @@ function extractText(msg) {
   ).trim();
 }
 
+function clearSession() {
+  try {
+    if (fs.existsSync(SESSION_DIR)) {
+      fs.rmSync(SESSION_DIR, { recursive: true, force: true });
+      console.log('Folder session/ lama berhasil dibersihkan.');
+    }
+  } catch (err) {
+    console.log('Gagal menghapus folder session/:', err?.message || err);
+  }
+}
+
 async function startBot() {
   loadCommands();
 
@@ -57,7 +67,9 @@ async function startBot() {
     version,
     auth: state,
     logger: pino({ level: 'silent' }),
-    browser: ['Ubuntu', 'Chrome', '20.0.04']
+    browser: ['Mac OS', 'Safari', '14.4.1'],
+    connectTimeoutMs: 60000,
+    defaultQueryTimeoutMs: 60000
   });
 
   sock.ev.on('creds.update', saveCreds);
@@ -72,7 +84,7 @@ async function startBot() {
     ) {
       pairingRequested = true;
       try {
-        await new Promise((r) => setTimeout(r, 2000));
+        await new Promise((r) => setTimeout(r, 3000));
         const cleanNumber = PAIRING_NUMBER.replace(/[^0-9]/g, '');
         const code = await sock.requestPairingCode(cleanNumber);
         console.log('====================================');
@@ -87,12 +99,15 @@ async function startBot() {
     if (connection === 'close') {
       pairingRequested = false;
       const statusCode = lastDisconnect?.error?.output?.statusCode;
-      const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
-      console.log('Koneksi terputus. Status:', statusCode, '| Reconnect:', shouldReconnect);
-      if (shouldReconnect) {
-        startBot();
+      const isLoggedOut = statusCode === DisconnectReason.loggedOut || statusCode === 401;
+
+      console.log('Koneksi terputus. Status:', statusCode, '| LoggedOut:', isLoggedOut);
+
+      if (isLoggedOut) {
+        clearSession();
+        setTimeout(() => startBot(), 3000);
       } else {
-        console.log('Sesi logged out. Hapus folder session/ jika perlu pair ulang.');
+        setTimeout(() => startBot(), 3000);
       }
     } else if (connection === 'open') {
       pairingRequested = false;
@@ -132,4 +147,3 @@ async function startBot() {
 startBot().catch((err) => {
   console.error('Fatal error saat menjalankan bot:', err);
 });
-    
